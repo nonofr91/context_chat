@@ -104,6 +104,40 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 				{{ t('context_chat', 'Show older errors') }}
 			</NcButton>
 		</p>
+		<h3>{{ t('context_chat', 'Locked queue items') }}</h3>
+		<p v-if="lockedItems === null">
+			{{ t('context_chat', 'Loading locked items…') }}
+		</p>
+		<p v-else-if="lockedItemsList.length === 0">
+			{{ t('context_chat', 'No queue items are locked.') }}
+		</p>
+		<template v-else>
+			<table>
+				<thead>
+					<tr>
+						<th>{{ t('context_chat', 'Queue') }}</th>
+						<th>{{ t('context_chat', 'Item') }}</th>
+						<th>{{ t('context_chat', 'Locked since') }}</th>
+						<th>{{ t('context_chat', 'Actions') }}</th>
+					</tr>
+				</thead>
+				<tr v-for="lockedItem in lockedItemsList" :key="lockedItem.queue + '-' + lockedItem.id">
+					<td>{{ lockedItem.queueLabel }}</td>
+					<td>{{ lockedItem.label }}</td>
+					<td>{{ showDate(lockedItem.lockedAt) }}</td>
+					<td>
+						<NcButton :disabled="lockedItemsBusy" @click="unlockLockedItem(lockedItem)">
+							{{ t('context_chat', 'Unlock') }}
+						</NcButton>
+					</td>
+				</tr>
+			</table>
+			<p>
+				<NcButton :disabled="lockedItemsBusy" @click="unlockAllItems">
+					{{ t('context_chat', 'Unlock all') }}
+				</NcButton>
+			</p>
+		</template>
 		<p>&nbsp;</p>
 		<h3>{{ t('context_chat', 'Download Logs') }}</h3>
 		<div class="horizontal-flex">
@@ -144,9 +178,51 @@ export default {
 			indexErrors: null,
 			indexErrorTotal: 0,
 			indexErrorsLoading: false,
+			lockedItems: null,
+			lockedItemsBusy: false,
 			downloadURLNextcloudLogs: generateUrl('/apps/context_chat/download-logs-nextcloud'),
 			downloadURLDockerLogs: generateUrl('/apps/app_api/proxy/context_chat_backend/downloadLogs'),
 		}
+	},
+
+	computed: {
+		lockedItemsList() {
+			if (this.lockedItems === null) {
+				return []
+			}
+			const rows = []
+			for (const file of this.lockedItems.files ?? []) {
+				rows.push({
+					queue: 'files',
+					queueLabel: this.t('context_chat', 'Files'),
+					label: this.t('context_chat', 'File {fileId}', { fileId: file.fileId }),
+					id: file.id,
+					lockedAt: file.lockedAt,
+					providerKey: 'files__default',
+				})
+			}
+			for (const item of this.lockedItems.contentItems ?? []) {
+				rows.push({
+					queue: 'contentItems',
+					queueLabel: item.providerKey,
+					label: item.title || item.itemId,
+					id: item.id,
+					lockedAt: item.lockedAt,
+					providerKey: item.providerKey,
+				})
+			}
+			for (const action of this.lockedItems.actions ?? []) {
+				rows.push({
+					queue: 'actions',
+					queueLabel: this.t('context_chat', 'Actions'),
+					label: action.type,
+					id: action.id,
+					lockedAt: action.lockedAt,
+					providerKey: null,
+				})
+			}
+			return rows
+		},
 	},
 
 	watch: {
@@ -158,6 +234,7 @@ export default {
 	async created() {
 		this.stats = loadState('context_chat', 'stats')
 		await this.loadIndexErrors()
+		await this.loadLockedItems()
 	},
 
 	methods: {
@@ -206,6 +283,52 @@ export default {
 				OC.Notification.showTemporary(t('context_chat', 'Could not dismiss this indexing error'))
 			} finally {
 				indexError.busy = false
+			}
+		},
+		async loadLockedItems() {
+			try {
+				const response = await axios.get(generateOcsUrl('apps/context_chat/queues/locked'))
+				this.lockedItems = response.data.ocs.data
+			} catch (e) {
+				this.lockedItems = { files: [], contentItems: [], actions: [] }
+				OC.Notification.showTemporary(this.t('context_chat', 'Could not load the locked queue items'))
+			}
+		},
+		async unlockLockedItem(lockedItem) {
+			this.lockedItemsBusy = true
+			try {
+				await axios.post(generateOcsUrl('apps/context_chat/queues/unlock'), { [lockedItem.queue]: [lockedItem.id] })
+				this.decrementLockedCount(lockedItem)
+				await this.loadLockedItems()
+			} finally {
+				this.lockedItemsBusy = false
+			}
+		},
+		async unlockAllItems() {
+			this.lockedItemsBusy = true
+			try {
+				await axios.post(generateOcsUrl('apps/context_chat/queues/unlock-all'))
+				if (this.stats.queued_documents_locked_counts) {
+					for (const providerKey of Object.keys(this.stats.queued_documents_locked_counts)) {
+						this.stats.queued_documents_locked_counts[providerKey] = 0
+					}
+				}
+				this.stats.queued_actions_locked_count = 0
+				await this.loadLockedItems()
+			} finally {
+				this.lockedItemsBusy = false
+			}
+		},
+		decrementLockedCount(lockedItem) {
+			if (lockedItem.queue === 'actions') {
+				if (this.stats.queued_actions_locked_count > 0) {
+					this.stats.queued_actions_locked_count--
+				}
+				return
+			}
+			const counts = this.stats.queued_documents_locked_counts
+			if (counts?.[lockedItem.providerKey] > 0) {
+				counts[lockedItem.providerKey]--
 			}
 		},
 		showDate(timestamp) {

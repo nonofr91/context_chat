@@ -257,4 +257,40 @@ class QueueMapper extends QBMapper {
 				->executeStatement();
 		}
 	}
+
+	/**
+	 * Queue items still inside their lock window, most recently locked first
+	 *
+	 * @return list<QueueFile>
+	 * @throws Exception
+	 */
+	public function getLockedItems(int $limit = 100) : array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select(QueueFile::$columns)
+			->from($this->getTableName())
+			->where($qb->expr()->gt(
+				'locked_at',
+				$qb->createPositionalParameter(
+					(new \DateTime())->sub(new \DateInterval('PT' . self::LOCK_TIMEOUT . 'S')),
+					IQueryBuilder::PARAM_DATETIME_MUTABLE
+				)
+			))
+			->setMaxResults($limit)
+			->addOrderBy('locked_at', 'DESC');
+		return $this->findEntities($qb);
+	}
+
+	/**
+	 * Releases the lock of every queued item, including expired ones
+	 *
+	 * @return int the number of items that were locked
+	 * @throws Exception
+	 */
+	public function unlockAll() : int {
+		$qb = $this->db->getQueryBuilder();
+		return $qb->update($this->getTableName())
+			->set('locked_at', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
+			->where($qb->expr()->isNotNull('locked_at'))
+			->executeStatement();
+	}
 }
