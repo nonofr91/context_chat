@@ -36,6 +36,7 @@ Refer to the [Context Chat Backend's readme](https://github.com/nextcloud/contex
     <screenshot>https://raw.githubusercontent.com/nextcloud/context_chat/main/screenshots/context_chat_4.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/nextcloud/context_chat/main/screenshots/context_chat_5.png</screenshot>
     <dependencies>
+        <php min-version="8.2" max-version="8.6"/>
         <nextcloud min-version="33" max-version="36"/>
     </dependencies>
     <background-jobs>
