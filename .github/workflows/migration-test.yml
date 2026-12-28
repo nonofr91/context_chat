@@ -132,7 +132,8 @@ jobs:
           repository: nextcloud/viewer
           token: '' # fork patch: anonymous clone — fork GITHUB_TOKEN is rejected (401) on cross-org nextcloud/* repos
           path: apps/viewer
-          ref: ${{ github.base_ref == 'main' && 'master' || github.base_ref }}
+          # fork fix: viewer has no 'master' branch (only main) — the master substitution is valid for server only
+          ref: ${{ github.base_ref }}
           persist-credentials: false
 
       - name: Set up php 8.3
