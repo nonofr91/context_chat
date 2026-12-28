@@ -121,6 +121,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: nextcloud/server
+          token: '' # fork patch: anonymous clone — fork GITHUB_TOKEN is rejected (401) on cross-org nextcloud/* repos
           ref: ${{ github.base_ref == 'main' && 'master' || github.base_ref }}
           submodules: recursive
           persist-credentials: false
@@ -129,6 +130,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: nextcloud/viewer
+          token: '' # fork patch: anonymous clone — fork GITHUB_TOKEN is rejected (401) on cross-org nextcloud/* repos
           path: apps/viewer
           ref: ${{ github.base_ref == 'main' && 'master' || github.base_ref }}
           persist-credentials: false
@@ -148,6 +150,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: nextcloud/${{ env.APP_NAME }}
+          token: '' # fork patch: anonymous clone — fork GITHUB_TOKEN is rejected (401) on cross-org nextcloud/* repos
           path: apps/${{ env.APP_NAME }}
           fetch-depth: 0
           persist-credentials: false
