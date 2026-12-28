@@ -249,6 +249,10 @@ jobs:
             docker cp db:/opt/oracle/admin/${{ matrix.oci-name }}/dpdump/${{ matrix.db }}_after.dmp /tmp/ || true
           fi
 
+      - name: Cleanup db container (fork patch - persistent DinD runners)
+        if: always()
+        run: docker rm -f db || true
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         if: always()
