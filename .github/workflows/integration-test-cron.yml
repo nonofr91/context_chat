@@ -101,7 +101,6 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: nextcloud/server
-          token: '' # fork patch: anonymous clone — fork GITHUB_TOKEN rejected (401) on cross-org nextcloud/* repos
           ref: ${{ matrix.server-versions }}
           submodules: recursive
           persist-credentials: false
@@ -123,7 +122,6 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: nextcloud/context_chat_backend
-          token: '' # fork patch: anonymous clone — fork GITHUB_TOKEN rejected (401) on cross-org nextcloud/* repos
           path: context_chat_backend/
           persist-credentials: false
 
@@ -132,7 +130,6 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: nextcloud/viewer
-          token: '' # fork patch: anonymous clone — fork GITHUB_TOKEN rejected (401) on cross-org nextcloud/* repos
           path: apps/viewer
           persist-credentials: false
           ref: ${{ matrix.server-versions }}
@@ -141,7 +138,6 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: nextcloud/app_api
-          token: '' # fork patch: anonymous clone — fork GITHUB_TOKEN rejected (401) on cross-org nextcloud/* repos
           ref: ${{ matrix.server-versions == 'master' && 'main' || matrix.server-versions }}
           path: apps/app_api
           persist-credentials: false
@@ -245,7 +241,6 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: nextcloud/documentation
-          token: '' # fork patch: anonymous clone — fork GITHUB_TOKEN rejected (401) on cross-org nextcloud/* repos
           path: data/admin/files/documentation
           persist-credentials: false
 
