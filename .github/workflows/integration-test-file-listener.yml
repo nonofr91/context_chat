@@ -570,6 +570,10 @@ jobs:
           ./occ context_chat:stats
           ./occ context_chat:stats --json
 
+      - name: Cleanup context_chat_backend container (fork patch - persistent DinD runners)
+        if: always()
+        run: docker rm -f context_chat_backend || true
+
   summary:
     permissions:
       contents: none
